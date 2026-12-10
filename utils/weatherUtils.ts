@@ -1,4 +1,8 @@
-import type { WeatherCondition } from '../types/weather';
+import type {
+  WeatherCondition,
+  CurrentWeather,
+  ClothingRecommendation,
+} from '../types/weather';
 
 // Converts a WMO weather code into a description and icon.
 export const getWeatherCondition = (
@@ -74,4 +78,71 @@ export const getWeatherCondition = (
     default:
       return { description: 'Unknown weather', icon: '❓' };
   }
+};
+
+// Generates a clothing recommendation based on current weather.
+export const getClothingRecommendation = (
+  weather: CurrentWeather
+): ClothingRecommendation => {
+  // Explicit typing of variables
+  const temperature: number = weather.apparent_temperature;
+
+  let icon: string;
+  let description: string;
+  let additionalAdvice: string | null = null;
+
+  // Temperature-based condition structure
+  if (temperature < -15) {
+    icon = '🥶';
+    description =
+      'Wear insulated winter clothing, thermal layers, warm boots, gloves and a hat.';
+  } else if (temperature < 0) {
+    icon = '🧥';
+    description =
+      'Wear a winter jacket, warm trousers, gloves and a hat.';
+  } else if (temperature < 10) {
+    icon = '🧣';
+    description =
+      'Wear a warm jacket and long trousers.';
+  } else if (temperature < 20) {
+    icon = '👕';
+    description =
+      'Wear a light jacket or a long-sleeved shirt.';
+  } else {
+    icon = '🩳';
+    description =
+      'Wear light summer clothing.';
+  }
+
+  // Tables and the `includes` method
+  const snowCodes: number[] = [71, 73, 75, 77, 85, 86];
+
+  const rainCodes: number[] = [
+    51, 53, 55, 56, 57,
+    61, 63, 65, 66, 67,
+    80, 81, 82, 95, 96, 99,
+  ];
+
+  const isSnowing: boolean =
+    snowCodes.includes(weather.weather_code);
+
+  const isRaining: boolean =
+    rainCodes.includes(weather.weather_code);
+
+  // Additional recommendation based on rainfall
+  if (isSnowing) {
+    additionalAdvice =
+      'Wear waterproof outerwear and suitable footwear.';
+  } else if (isRaining || weather.precipitation > 0) {
+    additionalAdvice =
+      'Consider wearing a waterproof jacket.';
+  }
+
+  const recommendation: ClothingRecommendation = {
+    icon: icon,
+    description: description,
+    additionalAdvice: additionalAdvice,
+  };
+
+  return recommendation;
 };
