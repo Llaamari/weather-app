@@ -7,6 +7,8 @@ import {
   TextInput,
   Button,
   ActivityIndicator,
+  ScrollView,
+  Linking,
   StyleSheet,
 } from 'react-native';
 
@@ -16,7 +18,12 @@ import {
 } from 'react-native-safe-area-context';
 
 import { getWeatherByCity } from './services/weatherService';
-import type { WeatherData } from './types/weather';
+import { getWeatherCondition } from './utils/weatherUtils';
+
+import type {
+  WeatherData,
+  WeatherCondition,
+} from './types/weather';
 
 export default function App(): ReactElement {
   const [city, setCity] = useState<string>('');
@@ -63,65 +70,131 @@ export default function App(): ReactElement {
     }
   };
 
+  const handleOpenSource = async (): Promise<void> => {
+    try {
+      await Linking.openURL('https://open-meteo.com/');
+    } catch (error: unknown) {
+      console.error('Could not open source:', error);
+    }
+  };
+
+  const weatherCondition: WeatherCondition | null =
+    weatherData !== null
+      ? getWeatherCondition(weatherData.weather.weather_code)
+      : null;
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>
-          Weather App
-        </Text>
-
-        <Text style={styles.subtitle}>
-          Search for weather by city.
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Enter city name"
-          placeholderTextColor="#AABBD0"
-          value={city}
-          onChangeText={setCity}
-          autoCapitalize="words"
-          autoCorrect={false}
-          editable={!isLoading}
-          returnKeyType="search"
-          onSubmitEditing={handleSearch}
-        />
-
-        <Button
-          title="Search"
-          onPress={handleSearch}
-          disabled={isLoading}
-          color="#2196F3"
-        />
-
-        {isLoading && (
-          <ActivityIndicator
-            size="large"
-            color="#2196F3"
-            style={styles.loader}
-          />
-        )}
-
-        {error !== null && (
-          <Text style={styles.errorText}>
-            {error}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>
+            Weather App
           </Text>
-        )}
 
-        {weatherData !== null && (
-          <View style={styles.resultContainer}>
-            <Text style={styles.resultTitle}>
-              {weatherData.location.name}
-              {weatherData.location.country
-                ? `, ${weatherData.location.country}`
-                : ''}
-            </Text>
+          <Text style={styles.subtitle}>
+            Search for weather by city.
+          </Text>
 
-            <Text style={styles.subtitle}>
-              Weather data retrieved.
+          <TextInput
+            style={styles.input}
+            placeholder="Enter city name"
+            placeholderTextColor="#AABBD0"
+            value={city}
+            onChangeText={setCity}
+            autoCapitalize="words"
+            autoCorrect={false}
+            editable={!isLoading}
+            returnKeyType="search"
+            onSubmitEditing={handleSearch}
+          />
+
+          <Button
+            title="Search"
+            onPress={handleSearch}
+            disabled={isLoading}
+            color="#2196F3"
+          />
+
+          {isLoading && (
+            <ActivityIndicator
+              size="large"
+              color="#2196F3"
+              style={styles.loader}
+            />
+          )}
+
+          {error !== null && (
+            <Text style={styles.errorText}>
+              {error}
             </Text>
-          </View>
-        )}
+          )}
+
+          {weatherData !== null &&
+            weatherCondition !== null && (
+              <View style={styles.resultContainer}>
+                <Text style={styles.resultTitle}>
+                  {weatherData.location.name}
+                  {weatherData.location.country
+                    ? `, ${weatherData.location.country}`
+                    : ''}
+                </Text>
+
+                <Text style={styles.weatherIcon}>
+                  {weatherCondition.icon}
+                </Text>
+
+                <Text style={styles.temperature}>
+                  {/* Formatting numbers using the toFixed method */}
+                  {weatherData.weather.temperature_2m.toFixed(1)} °C
+                </Text>
+
+                <Text style={styles.weatherDescription}>
+                  {weatherCondition.description}
+                </Text>
+
+                <View style={styles.separator} />
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>
+                    Feels like
+                  </Text>
+                  <Text style={styles.detailValue}>
+                    {weatherData.weather.apparent_temperature.toFixed(1)} °C
+                  </Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>
+                    Wind speed
+                  </Text>
+                  <Text style={styles.detailValue}>
+                    {weatherData.weather.wind_speed_10m.toFixed(1)} km/h
+                  </Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>
+                    Precipitation
+                  </Text>
+                  <Text style={styles.detailValue}>
+                    {weatherData.weather.precipitation.toFixed(1)} mm
+                  </Text>
+                </View>
+              </View>
+            )}
+
+          {/* API source citation */}
+          <Text
+            style={styles.attribution}
+            onPress={handleOpenSource}
+            accessibilityRole="link"
+          >
+            Weather data by Open-Meteo.com
+          </Text>
+        </ScrollView>
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -131,6 +204,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#101D32',
+  },
+  content: {
+    flexGrow: 1,
     padding: 24,
   },
   title: {
@@ -174,6 +250,54 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#FFFFFF',
+    textAlign: 'center',
     marginBottom: 12,
+  },
+  weatherIcon: {
+    fontSize: 64,
+    marginVertical: 8,
+  },
+  temperature: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  weatherDescription: {
+    fontSize: 20,
+    color: '#D8E9FF',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: '#49617F',
+    width: '100%',
+    marginVertical: 20,
+  },
+  // Flexbox and the layout of weather data
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 12,
+    gap: 8,
+  },
+  detailLabel: {
+    fontSize: 16,
+    color: '#D8E9FF',
+    flexShrink: 1,
+  },
+  detailValue: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  attribution: {
+    fontSize: 12,
+    color: '#AABBD0',
+    textAlign: 'center',
+    textDecorationLine: 'underline',
+    marginTop: 24,
   },
 });
