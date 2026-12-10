@@ -147,9 +147,12 @@ export const getClothingRecommendation = (
   return recommendation;
 };
 
-// Formats the local weather data timestamp.
+// Formats the local weather timestamp as DD-MM-YYYY HH:mm.
 export const formatWeatherTime = (
   time: string
 ): string => {
-  return time.replace('T', ' ');
+  const [date, clock]: string[] = time.split('T');
+  const [year, month, day]: string[] = date.split('-');
+
+  return `${day}-${month}-${year} ${clock}`;
 };
