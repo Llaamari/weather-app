@@ -5,10 +5,12 @@ import {
   View,
   Text,
   TextInput,
-  Button,
   ActivityIndicator,
   ScrollView,
   Linking,
+  Keyboard,
+  Pressable,
+  StatusBar,
   StyleSheet,
 } from 'react-native';
 
@@ -18,9 +20,11 @@ import {
 } from 'react-native-safe-area-context';
 
 import { getWeatherByCity } from './services/weatherService';
+
 import {
   getWeatherCondition,
   getClothingRecommendation,
+  formatWeatherTime,
 } from './utils/weatherUtils';
 
 import type {
@@ -41,6 +45,7 @@ export default function App(): ReactElement {
   const [error, setError] =
     useState<string | null>(null);
 
+  // Searches for weather information by city name.
   const handleSearch = async (): Promise<void> => {
     const trimmedCity: string = city.trim();
 
@@ -53,6 +58,8 @@ export default function App(): ReactElement {
       setError('Please enter a city name.');
       return;
     }
+
+    Keyboard.dismiss();
 
     setIsLoading(true);
     setError(null);
@@ -74,6 +81,7 @@ export default function App(): ReactElement {
     }
   };
 
+  // Opens the weather data provider's website.
   const handleOpenSource = async (): Promise<void> => {
     try {
       await Linking.openURL('https://open-meteo.com/');
@@ -82,17 +90,22 @@ export default function App(): ReactElement {
     }
   };
 
+  // Converts the weather code into a description and icon.
   const weatherCondition: WeatherCondition | null =
     weatherData !== null
       ? getWeatherCondition(weatherData.weather.weather_code)
       : null;
 
+  // Generates a clothing recommendation from current weather.
   const clothingRecommendation: ClothingRecommendation | null =
-  weatherData !== null
-    ? getClothingRecommendation(weatherData.weather)
-    : null;
+    weatherData !== null
+      ? getClothingRecommendation(weatherData.weather)
+      : null;
+
   return (
     <SafeAreaProvider>
+      <StatusBar barStyle="light-content" />
+
       <SafeAreaView style={styles.container}>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -117,15 +130,46 @@ export default function App(): ReactElement {
             editable={!isLoading}
             returnKeyType="search"
             onSubmitEditing={handleSearch}
+            accessibilityLabel="City name"
+            maxLength={100}
           />
 
-          <Button
-            title="Search"
+          <Pressable
+            style={[
+              styles.searchButton,
+              isLoading && styles.disabledButton,
+            ]}
             onPress={handleSearch}
             disabled={isLoading}
-            color="#2196F3"
-          />
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isLoading }}
+          >
+            <Text style={styles.searchButtonText}>
+              {isLoading ? 'Searching...' : 'Search'}
+            </Text>
+          </Pressable>
 
+          {/* Initial view */}
+          {weatherData === null &&
+            error === null &&
+            !isLoading && (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyIcon}>
+                  🌤️
+                </Text>
+
+                <Text style={styles.emptyTitle}>
+                  Find your weather
+                </Text>
+
+                <Text style={styles.emptyText}>
+                  Enter a city to see current weather
+                  and clothing recommendations.
+                </Text>
+              </View>
+            )}
+
+          {/* Loading indicator */}
           {isLoading && (
             <ActivityIndicator
               size="large"
@@ -134,12 +178,23 @@ export default function App(): ReactElement {
             />
           )}
 
+          {/* Error message */}
           {error !== null && (
-            <Text style={styles.errorText}>
-              {error}
-            </Text>
+            <View style={styles.errorContainer}>
+              <Text style={styles.errorTitle}>
+                Search failed
+              </Text>
+
+              <Text
+                style={styles.errorText}
+                accessibilityLiveRegion="polite"
+              >
+                {error}
+              </Text>
+            </View>
           )}
 
+          {/* Current weather information */}
           {weatherData !== null &&
             weatherCondition !== null && (
               <View style={styles.resultContainer}>
@@ -169,6 +224,7 @@ export default function App(): ReactElement {
                   <Text style={styles.detailLabel}>
                     Feels like
                   </Text>
+
                   <Text style={styles.detailValue}>
                     {weatherData.weather.apparent_temperature.toFixed(1)} °C
                   </Text>
@@ -178,6 +234,7 @@ export default function App(): ReactElement {
                   <Text style={styles.detailLabel}>
                     Wind speed
                   </Text>
+
                   <Text style={styles.detailValue}>
                     {weatherData.weather.wind_speed_10m.toFixed(1)} km/h
                   </Text>
@@ -187,40 +244,48 @@ export default function App(): ReactElement {
                   <Text style={styles.detailLabel}>
                     Precipitation
                   </Text>
+
                   <Text style={styles.detailValue}>
                     {weatherData.weather.precipitation.toFixed(1)} mm
                   </Text>
                 </View>
-              </View>
-            )}
-            
-            {clothingRecommendation !== null && (
-              <View style={styles.recommendationContainer}>
-                <View style={styles.recommendationHeader}>
-                  <Text style={styles.recommendationIcon}>
-                    {clothingRecommendation.icon}
-                  </Text>
-                  
-                  <Text style={styles.recommendationTitle}>
-                    What to wear
-                  </Text>
-                </View>
-                
-                <Text style={styles.recommendationText}>
-                  {clothingRecommendation.description}
+
+                <Text style={styles.updatedText}>
+                  Weather data time:{' '}
+                  {formatWeatherTime(weatherData.weather.time)}
+                  {' (local time)'}
                 </Text>
-                
-                {clothingRecommendation.additionalAdvice !== null && (
-                  <View style={styles.additionalAdviceContainer}>
-                    <Text style={styles.additionalAdviceText}>
-                      {clothingRecommendation.additionalAdvice}
-                    </Text>
-                  </View>
-                )}
               </View>
             )}
 
-          {/* API source citation */}
+          {/* Clothing recommendation */}
+          {clothingRecommendation !== null && (
+            <View style={styles.recommendationContainer}>
+              <View style={styles.recommendationHeader}>
+                <Text style={styles.recommendationIcon}>
+                  {clothingRecommendation.icon}
+                </Text>
+
+                <Text style={styles.recommendationTitle}>
+                  What to wear
+                </Text>
+              </View>
+
+              <Text style={styles.recommendationText}>
+                {clothingRecommendation.description}
+              </Text>
+
+              {clothingRecommendation.additionalAdvice !== null && (
+                <View style={styles.additionalAdviceContainer}>
+                  <Text style={styles.additionalAdviceText}>
+                    {clothingRecommendation.additionalAdvice}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Weather data attribution */}
           <Text
             style={styles.attribution}
             onPress={handleOpenSource}
@@ -264,14 +329,63 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
   },
+  searchButton: {
+    backgroundColor: '#2196F3',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  searchButtonText: {
+    color: '#101D32',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    padding: 24,
+    marginTop: 32,
+  },
+  emptyIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  emptyText: {
+    color: '#AABBD0',
+    fontSize: 16,
+    textAlign: 'center',
+    lineHeight: 24,
+  },
   loader: {
     marginTop: 24,
   },
-  errorText: {
+  errorContainer: {
+    backgroundColor: '#422B38',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 24,
+  },
+  errorTitle: {
     color: '#FF8A80',
-    fontSize: 16,
+    fontSize: 18,
+    fontWeight: 'bold',
     textAlign: 'center',
-    marginTop: 20,
+    marginBottom: 8,
+  },
+  errorText: {
+    color: '#FFDAD6',
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
   },
   resultContainer: {
     backgroundColor: '#203B5D',
@@ -327,12 +441,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
-  attribution: {
-    fontSize: 12,
+  updatedText: {
     color: '#AABBD0',
+    fontSize: 12,
     textAlign: 'center',
-    textDecorationLine: 'underline',
-    marginTop: 24,
+    marginTop: 8,
   },
   recommendationContainer: {
     backgroundColor: '#294C48',
@@ -370,5 +483,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#E0F2E9',
     lineHeight: 22,
+  },
+  attribution: {
+    fontSize: 12,
+    color: '#AABBD0',
+    textAlign: 'center',
+    textDecorationLine: 'underline',
+    marginTop: 24,
   },
 });
