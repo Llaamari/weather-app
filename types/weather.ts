@@ -38,3 +38,10 @@ export interface WeatherCondition {
   description: string;
   icon: string;
 }
+
+// Represents a clothing recommendation based on weather.
+export interface ClothingRecommendation {
+  icon: string;
+  description: string;
+  additionalAdvice: string | null;
+}
