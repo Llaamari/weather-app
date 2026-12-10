@@ -11,19 +11,19 @@ import {
   SafeAreaView,
 } from 'react-native-safe-area-context';
 
-import { searchLocations } from './services/weatherService';
-import type { Location } from './types/weather';
+import { getWeatherByCity } from './services/weatherService';
+import type { WeatherData } from './types/weather';
 
 export default function App(): ReactElement {
-  // Temporarily tests the Geocoding API.
+  // Temporarily tests both weather API requests.
   const handleTestSearch = async (): Promise<void> => {
     try {
-      const locations: Location[] =
-        await searchLocations('Oulu');
+      const weatherData: WeatherData =
+        await getWeatherByCity('Oulu');
 
-      console.log('Search results:', locations);
+      console.log('Weather data:', weatherData);
     } catch (error: unknown) {
-      console.error('Search failed:', error);
+      console.error('Weather search failed:', error);
     }
   };
 
@@ -39,7 +39,7 @@ export default function App(): ReactElement {
         </Text>
 
         <Button
-          title="Test API"
+          title="Test Weather API"
           onPress={handleTestSearch}
         />
       </SafeAreaView>
