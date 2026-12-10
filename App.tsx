@@ -18,11 +18,15 @@ import {
 } from 'react-native-safe-area-context';
 
 import { getWeatherByCity } from './services/weatherService';
-import { getWeatherCondition } from './utils/weatherUtils';
+import {
+  getWeatherCondition,
+  getClothingRecommendation,
+} from './utils/weatherUtils';
 
 import type {
   WeatherData,
   WeatherCondition,
+  ClothingRecommendation,
 } from './types/weather';
 
 export default function App(): ReactElement {
@@ -83,6 +87,10 @@ export default function App(): ReactElement {
       ? getWeatherCondition(weatherData.weather.weather_code)
       : null;
 
+  const clothingRecommendation: ClothingRecommendation | null =
+  weatherData !== null
+    ? getClothingRecommendation(weatherData.weather)
+    : null;
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
@@ -183,6 +191,32 @@ export default function App(): ReactElement {
                     {weatherData.weather.precipitation.toFixed(1)} mm
                   </Text>
                 </View>
+              </View>
+            )}
+            
+            {clothingRecommendation !== null && (
+              <View style={styles.recommendationContainer}>
+                <View style={styles.recommendationHeader}>
+                  <Text style={styles.recommendationIcon}>
+                    {clothingRecommendation.icon}
+                  </Text>
+                  
+                  <Text style={styles.recommendationTitle}>
+                    What to wear
+                  </Text>
+                </View>
+                
+                <Text style={styles.recommendationText}>
+                  {clothingRecommendation.description}
+                </Text>
+                
+                {clothingRecommendation.additionalAdvice !== null && (
+                  <View style={styles.additionalAdviceContainer}>
+                    <Text style={styles.additionalAdviceText}>
+                      {clothingRecommendation.additionalAdvice}
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
 
@@ -299,5 +333,42 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textDecorationLine: 'underline',
     marginTop: 24,
+  },
+  recommendationContainer: {
+    backgroundColor: '#294C48',
+    borderRadius: 12,
+    padding: 20,
+    marginTop: 16,
+  },
+  recommendationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  recommendationIcon: {
+    fontSize: 32,
+  },
+  recommendationTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    flexShrink: 1,
+  },
+  recommendationText: {
+    fontSize: 16,
+    color: '#E0F2E9',
+    lineHeight: 24,
+  },
+  additionalAdviceContainer: {
+    borderTopWidth: 1,
+    borderTopColor: '#54746C',
+    marginTop: 16,
+    paddingTop: 12,
+  },
+  additionalAdviceText: {
+    fontSize: 15,
+    color: '#E0F2E9',
+    lineHeight: 22,
   },
 });
