@@ -1,16 +1,78 @@
 import type {
   Location,
-  GeocodingResponse,
   CurrentWeather,
-  WeatherResponse,
   WeatherData,
 } from '../types/weather';
+
+import {
+  isGeocodingResponse,
+  isWeatherResponse,
+} from '../utils/weatherValidators';
 
 const GEOCODING_API_URL: string =
   'https://geocoding-api.open-meteo.com/v1/search';
 
 const WEATHER_API_URL: string =
   'https://api.open-meteo.com/v1/forecast';
+
+const REQUEST_TIMEOUT_MS: number = 10000;
+
+// Fetches JSON with timeout and network error handling.
+const fetchJson = async (
+  url: string
+): Promise<unknown> => {
+  const controller: AbortController =
+    new AbortController();
+
+  const timeoutId: ReturnType<typeof setTimeout> =
+    setTimeout((): void => {
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
+  try {
+    let response: Response;
+
+    try {
+      response = await fetch(url, {
+        signal: controller.signal,
+      });
+    } catch (error: unknown) {
+      if (controller.signal.aborted) {
+        throw new Error(
+          'The request timed out. Please try again.'
+        );
+      }
+
+      throw new Error(
+        'Could not connect to the weather service. Check your internet connection.'
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        `Weather service error (${response.status}). Please try again.`
+      );
+    }
+
+    try {
+      const data: unknown = await response.json();
+
+      return data;
+    } catch (error: unknown) {
+      if (controller.signal.aborted) {
+        throw new Error(
+          'The request timed out. Please try again.'
+        );
+      }
+
+      throw new Error(
+        'The weather service returned an invalid response.'
+      );
+    }
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
 
 const CURRENT_WEATHER_FIELDS: string =
   'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation';
@@ -28,13 +90,13 @@ export const searchLocations = async (
   const url: string =
     `${GEOCODING_API_URL}?name=${encodeURIComponent(trimmedCity)}&count=5&language=en&format=json`;
 
-  const response: Response = await fetch(url);
+  const data: unknown = await fetchJson(url);
 
-  if (!response.ok) {
-    throw new Error('Failed to fetch locations.');
+  if (!isGeocodingResponse(data)) {
+    throw new Error(
+      'Invalid location data received.'
+    );
   }
-
-  const data: GeocodingResponse = await response.json();
 
   return data.results ?? [];
 };
@@ -53,13 +115,13 @@ export const fetchWeather = async (
     '&precipitation_unit=mm' +
     '&timezone=auto';
 
-  const response: Response = await fetch(url);
+  const data: unknown = await fetchJson(url);
 
-  if (!response.ok) {
-    throw new Error('Failed to fetch weather data.');
+  if (!isWeatherResponse(data)) {
+    throw new Error(
+      'Invalid weather data received.'
+    );
   }
-
-  const data: WeatherResponse = await response.json();
 
   return data.current;
 };
