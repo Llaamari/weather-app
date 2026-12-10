@@ -146,3 +146,10 @@ export const getClothingRecommendation = (
 
   return recommendation;
 };
+
+// Formats the local weather data timestamp.
+export const formatWeatherTime = (
+  time: string
+): string => {
+  return time.replace('T', ' ');
+};
