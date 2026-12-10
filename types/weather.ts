@@ -32,3 +32,9 @@ export interface WeatherData {
   location: Location;
   weather: CurrentWeather;
 }
+
+// Represents a human-readable weather condition.
+export interface WeatherCondition {
+  description: string;
+  icon: string;
+}
